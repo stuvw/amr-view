@@ -3,8 +3,8 @@
     .version = "0.17.0",
     .dependencies = .{
         .vulkan = .{
-            .url = "https://github.com/Snektron/vulkan-zig/archive/refs/heads/zig-0.17-compat.tar.gz",
-            .hash = "vulkan-0.0.0-r7Ytxy2BAwCPqBJUCXp6XXMwWqFD3DNrMLWWQvRRSXOC",
+            .url = "https://github.com/Snektron/vulkan-zig/archive/5fdcec267c5fdfdb7d3618d5db0475372b17d3d1.tar.gz",
+            .hash = "vulkan-0.0.0-r7Ytx_uJAwBcp9ZoGQHwEQ0OWIfSErGulcgjKI8lZRPS",
         },
         .vulkan_headers = .{
             .url = "git+https://github.com/KhronosGroup/Vulkan-Headers#9fbc2a782ee3f8a4db64e7d991e23da75e893f44",
