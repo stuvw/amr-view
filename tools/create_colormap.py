@@ -13,12 +13,15 @@ def main():
 
     size = args.size
 
-    # cmap = plt.get_cmap(args.colormap, size)
-    # data = (cmap(np.linspace(0, 1, size)) * 255).astype(np.uint8)
-    # data.reshape(-1).tofile(args.output)
+    # Fetch the colormap with the requested number of levels (lut)
+    cmap = plt.get_cmap(args.colormap, lut=size)
 
-    # I hope you like one-liners
-    ((plt.get_cmap(args.colormap, size)(np.linspace(0, 1, size)) * 255).astype(np.uint8)).reshape(-1).tofile(args.output)
+    # Sample the colormap and scale to standard 8-bit color values (0-255)
+    data = (cmap(np.linspace(0, 1, size)) * 255).astype(np.uint8)
+
+    # Flatten and write the raw bytes to the output file
+
+    data.reshape(-1).tofile(args.output)
 
 if __name__ == "__main__":
     main()
