@@ -1,23 +1,26 @@
 const std = @import("std");
+
+const Allocator = std.mem.Allocator;
 const Io = std.Io;
+
+pub const VideoWriter = @This();
 
 pub const Encoder = enum { x264, x265, av1 };
 pub const HWAccel = enum { none, vulkan, nvenc, amf, qsv, vtb };
 
-pub fn write(process: *std.process.Child, io: Io, buffer: []const u8) !void {
-    try process.stdin.?.writeStreamingAll(io, buffer);
-}
+io: Io,
+ffmpeg_process: std.process.Child,
 
-pub fn open(
+pub fn create(
     io: Io,
-    allocator: std.mem.Allocator,
+    allocator: Allocator,
     width: usize,
     height: usize,
     framerate: usize,
     video_file: []const u8,
     encoder: Encoder,
     hwaccel: HWAccel,
-) !std.process.Child {
+) !VideoWriter {
     var size_buf: [64]u8 = undefined;
     var fps_buf: [32]u8 = undefined;
 
@@ -113,27 +116,35 @@ pub fn open(
 
     try args.append(allocator, video_file);
 
-    return std.process.spawn(io, .{
+    const process = std.process.spawn(io, .{
         .argv = args.items,
         .stdin = .pipe,
     }) catch |err| switch (err) {
         error.FileNotFound => {
             std.log.err("FFmpeg not found. Make sure it is installed and on PATH", .{});
-            return err;
+            return error.FFmpegNotFound;
         },
         else => return err,
     };
+
+    return .{
+        .ffmpeg_process = process,
+        .io = io,
+    };
 }
 
-pub fn close(
-    process: *std.process.Child,
-    io: Io,
-) !void {
-    if (process.stdin) |stdin| {
-        stdin.close(io);
-        process.stdin = null;
-    }
+pub fn write(self: VideoWriter, buffer: []const u8) !void {
+    try self.ffmpeg_process.stdin.?.writeStreamingAll(self.io, buffer);
+}
 
-    _ = try process.wait(io);
-    process.kill(io);
+pub fn waitForFinish(self: *VideoWriter) !void {
+    if (self.ffmpeg_process.stdin) |stdin| {
+        stdin.close(self.io);
+        self.ffmpeg_process.stdin = null;
+    }
+    _ = try self.ffmpeg_process.wait(self.io);
+}
+
+pub fn destroy(self: *VideoWriter) void {
+    self.ffmpeg_process.kill(self.io);
 }
