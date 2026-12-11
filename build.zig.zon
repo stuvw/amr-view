@@ -1,6 +1,6 @@
 .{
     .name = .amr_view,
-    .version = "0.17.0",
+    .version = "0.17.1",
     .dependencies = .{
         .vulkan = .{
             .url = "https://github.com/Snektron/vulkan-zig/archive/refs/heads/zig-0.17-compat.tar.gz",
