@@ -1,7 +1,7 @@
 const std = @import("std");
 const builtin = @import("builtin");
 const vk = @import("vulkan");
-const DynLib = @import("./dyn_lib.zig").DynLib;
+const DynLib = @import("DynLib.zig").DynLib;
 const Allocator = std.mem.Allocator;
 
 const enable_debug = switch (builtin.mode) {
@@ -26,7 +26,7 @@ fn vulkan_loader(instance: ?vk.Instance, proc_name: [*:0]const u8) callconv(.c) 
     return global_vkGetInstanceProcAddr(instance, proc_name);
 }
 
-pub const Context = struct {
+pub const VulkanContext = struct {
     allocator: Allocator,
 
     vkb: BaseWrapper,
@@ -46,8 +46,8 @@ pub const Context = struct {
     total_vram: u64,
     max_alloc_size: u64,
 
-    pub fn init(allocator: Allocator, app_name: [*:0]const u8) !Context {
-        var self: Context = undefined;
+    pub fn init(allocator: Allocator, app_name: [*:0]const u8) !VulkanContext {
+        var self: VulkanContext = undefined;
         self.allocator = allocator;
 
         const lib_name = switch (builtin.os.tag) {
@@ -81,9 +81,9 @@ pub const Context = struct {
         const instance = try self.vkb.createInstance(&.{
             .p_application_info = &.{
                 .p_application_name = app_name,
-                .application_version = vk.makeApiVersion(0, 0, 5, 1).toU32(),
+                .application_version = vk.makeApiVersion(0, 0, 6, 0).toU32(),
                 .p_engine_name = app_name,
-                .engine_version = vk.makeApiVersion(0, 0, 5, 1).toU32(),
+                .engine_version = vk.makeApiVersion(0, 0, 6, 0).toU32(),
                 .api_version = vk.API_VERSION_1_2.toU32(),
             },
             .enabled_layer_count = required_layer_names.len,
@@ -142,7 +142,7 @@ pub const Context = struct {
         return self;
     }
 
-    pub fn deinit(self: Context) void {
+    pub fn deinit(self: VulkanContext) void {
         self.dev.destroyDevice(null);
         if (enable_debug) self.instance.destroyDebugUtilsMessengerEXT(self.debug_messenger, null);
         self.instance.destroyInstance(null);
@@ -155,11 +155,11 @@ pub const Context = struct {
         mut_vk_lib.close();
     }
 
-    pub fn deviceName(self: *const Context) []const u8 {
+    pub fn deviceName(self: *const VulkanContext) []const u8 {
         return std.mem.sliceTo(&self.props.device_name, 0);
     }
 
-    pub fn findMemoryTypeIndex(self: Context, memory_type_bits: u32, flags: vk.MemoryPropertyFlags) !u32 {
+    pub fn findMemoryTypeIndex(self: VulkanContext, memory_type_bits: u32, flags: vk.MemoryPropertyFlags) !u32 {
         var best_idx: ?u32 = null;
         var max_heap_size: vk.DeviceSize = 0;
 
@@ -180,14 +180,14 @@ pub const Context = struct {
         return best_idx orelse error.NoSuitableMemoryType;
     }
 
-    pub fn allocate(self: Context, requirements: vk.MemoryRequirements, flags: vk.MemoryPropertyFlags) !vk.DeviceMemory {
+    pub fn allocate(self: VulkanContext, requirements: vk.MemoryRequirements, flags: vk.MemoryPropertyFlags) !vk.DeviceMemory {
         return try self.dev.allocateMemory(&.{
             .allocation_size = requirements.size,
             .memory_type_index = try self.findMemoryTypeIndex(requirements.memory_type_bits, flags),
         }, null);
     }
 
-    pub fn allocate_bda(self: Context, requirements: vk.MemoryRequirements, flags: vk.MemoryPropertyFlags) !vk.DeviceMemory {
+    pub fn allocate_bda(self: VulkanContext, requirements: vk.MemoryRequirements, flags: vk.MemoryPropertyFlags) !vk.DeviceMemory {
         return try self.dev.allocateMemory(&.{
             .allocation_size = requirements.size,
             .memory_type_index = try self.findMemoryTypeIndex(requirements.memory_type_bits, flags),
@@ -200,7 +200,7 @@ pub const Context = struct {
         }, null);
     }
 
-    pub fn queryDeviceLimits(self: *Context) void {
+    pub fn queryDeviceLimits(self: *VulkanContext) void {
         self.total_vram = 0;
 
         for (0..self.mem_props.memory_heap_count) |i| {

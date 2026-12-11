@@ -153,10 +153,10 @@ void write_pixel(ivec2 pixel_coords, vec2 accum) {
 // ---- Mode-specific projection logic ----
 
 vec3 get_ray_dir_normal(ivec2 pixel_coords, ivec2 img_size) {
-  vec2 uv = vec2(pixel_coords) / vec2(img_size);
+  vec2 uv = (vec2(pixel_coords) + 0.5) / vec2(img_size);
   vec2 ndc = uv * 2.0 - 1.0;
 
-  float aspect = float(img_size.x + 0.5) / float(img_size.y);
+  float aspect = float(img_size.x) / float(img_size.y);
 
   ndc.x *= aspect * camera_fov;
   ndc.y *= camera_fov;
